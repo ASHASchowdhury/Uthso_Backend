@@ -1,145 +1,154 @@
 package com.Digi_Med.Hospital.Management.models;
 
+import com.Digi_Med.Hospital.Management.util.NidAttributeConverter;
 import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+import java.time.Instant;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
+import java.time.Period;
 
 @Entity
 @Table(name = "patients")
-public class Patient {
+@Getter
+@Setter
+@NoArgsConstructor
+public class Patient extends BaseEntity {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    public enum CarePhase { WORKUP, CUP_WORKUP, TREATMENT, FOLLOW_UP, DISCHARGED }
 
-    @OneToOne
-    @JoinColumn(name = "user_id")
-    private User user;
+    public enum ReferralReason {
+        CUP_WORKUP("Cancer of unknown primary work-up"),
+        SUSPECTED_CANCER("Suspected cancer"),
+        CONFIRMED_CANCER_TREATMENT("Confirmed cancer, treatment"),
+        SECOND_OPINION("Second opinion");
 
-    private String firstName;
-    private String lastName;
+        private final String label;
+        ReferralReason(String label) { this.label = label; }
+        public String label() { return label; }
+    }
+
+    public enum MessageLanguage { BN, EN }
+
+    /** Server generated, PAT-NNNN. */
+    @Column(nullable = false, unique = true, length = 20)
+    private String mrn;
+
+    @Column(nullable = false, length = 160)
+    private String fullName;
+
+    @Column(length = 160)
+    private String nameBn;
+
+    @Column(nullable = false)
     private LocalDate dateOfBirth;
-    private String gender;
-    private String bloodGroup;
-    private String phoneNumber;
-    private String alternatePhone;
-    private String email;
-    private String addressLine1;
-    private String addressLine2;
-    private String city;
-    private String state;
-    private String pincode;
-    private String country;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 10)
+    private Sex sex;
+
+    /** National ID / birth registration number, AES-GCM encrypted at rest. */
+    @Convert(converter = NidAttributeConverter.class)
+    @Column(name = "nid_encrypted", length = 512)
+    private String nid;
+
+    /** HMAC of the NID so duplicates can be found without decrypting. */
+    @Column(length = 64)
+    private String nidHash;
+
+    @Column(nullable = false, length = 10)
+    private String bloodGroup = "Unknown";
+
+    @Column(nullable = false, length = 20)
+    private String mobile;
+
+    @Column(nullable = false, length = 60)
+    private String district;
+
+    @Column(length = 500)
+    private String address;
+
+    @Column(nullable = false, length = 160)
     private String emergencyContactName;
-    private String emergencyContactNumber;
-    private String emergencyContactRelation;
-    private String medicalHistory;
+
+    @Column(nullable = false, length = 20)
+    private String emergencyContactPhone;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 5)
+    private MessageLanguage messageLanguage = MessageLanguage.BN;
+
+    @ManyToOne(optional = false, fetch = FetchType.LAZY)
+    @JoinColumn(name = "lead_doctor_id", nullable = false)
+    private Doctor leadDoctor;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 40)
+    private ReferralReason referralReason;
+
+    @Column(length = 200)
+    private String referredBy;
+
+    @Column(nullable = false)
+    private boolean consentCare;
+
+    /** Off by default; controls entry into any AI training / research export. */
+    @Column(nullable = false)
+    private boolean consentResearch;
+
+    @Column(nullable = false)
+    private boolean consentSms;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private CarePhase carePhase = CarePhase.WORKUP;
+
+    @Column(length = 300)
+    private String diagnosis;
+
+    @Column(length = 500)
+    private String diagnosisDetail;
+
+    @Column(nullable = false)
+    private boolean cup;
+
+    /** TNM group (IIIC, IVA); blank for CUP. */
+    @Column(length = 20)
+    private String stage;
+
+    @Column(length = 200)
+    private String currentStep;
+
+    private Integer ecog;
+
+    /** Null = not recorded. "None known" must be an explicit entry. */
+    @Column(length = 500)
     private String allergies;
-    private String currentMedications;
-    private String registrationNumber;
-    private LocalDateTime registrationDate;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 30)
+    private CancerSite confirmedPrimarySite;
+
+    @Column(length = 30)
+    private String confirmedPrimaryMethod;
+
+    private Instant confirmedPrimaryAt;
+
+    @Column(nullable = false, length = 20)
     private String status = "ACTIVE";
-    private LocalDateTime createdAt;
-    private LocalDateTime updatedAt;
 
-    // Getters and Setters
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
+    private Long registeredById;
 
-    public User getUser() { return user; }
-    public void setUser(User user) { this.user = user; }
-
-    public String getFirstName() { return firstName; }
-    public void setFirstName(String firstName) { this.firstName = firstName; }
-
-    public String getLastName() { return lastName; }
-    public void setLastName(String lastName) { this.lastName = lastName; }
-
-    public LocalDate getDateOfBirth() { return dateOfBirth; }
-    public void setDateOfBirth(LocalDate dateOfBirth) { this.dateOfBirth = dateOfBirth; }
-
-    public String getGender() { return gender; }
-    public void setGender(String gender) { this.gender = gender; }
-
-    public String getBloodGroup() { return bloodGroup; }
-    public void setBloodGroup(String bloodGroup) { this.bloodGroup = bloodGroup; }
-
-    public String getPhoneNumber() { return phoneNumber; }
-    public void setPhoneNumber(String phoneNumber) { this.phoneNumber = phoneNumber; }
-
-    public String getAlternatePhone() { return alternatePhone; }
-    public void setAlternatePhone(String alternatePhone) { this.alternatePhone = alternatePhone; }
-
-    public String getEmail() { return email; }
-    public void setEmail(String email) { this.email = email; }
-
-    public String getAddressLine1() { return addressLine1; }
-    public void setAddressLine1(String addressLine1) { this.addressLine1 = addressLine1; }
-
-    public String getAddressLine2() { return addressLine2; }
-    public void setAddressLine2(String addressLine2) { this.addressLine2 = addressLine2; }
-
-    public String getCity() { return city; }
-    public void setCity(String city) { this.city = city; }
-
-    public String getState() { return state; }
-    public void setState(String state) { this.state = state; }
-
-    public String getPincode() { return pincode; }
-    public void setPincode(String pincode) { this.pincode = pincode; }
-
-    public String getCountry() { return country; }
-    public void setCountry(String country) { this.country = country; }
-
-    public String getEmergencyContactName() { return emergencyContactName; }
-    public void setEmergencyContactName(String emergencyContactName) { this.emergencyContactName = emergencyContactName; }
-
-    public String getEmergencyContactNumber() { return emergencyContactNumber; }
-    public void setEmergencyContactNumber(String emergencyContactNumber) { this.emergencyContactNumber = emergencyContactNumber; }
-
-    public String getEmergencyContactRelation() { return emergencyContactRelation; }
-    public void setEmergencyContactRelation(String emergencyContactRelation) { this.emergencyContactRelation = emergencyContactRelation; }
-
-    public String getMedicalHistory() { return medicalHistory; }
-    public void setMedicalHistory(String medicalHistory) { this.medicalHistory = medicalHistory; }
-
-    public String getAllergies() { return allergies; }
-    public void setAllergies(String allergies) { this.allergies = allergies; }
-
-    public String getCurrentMedications() { return currentMedications; }
-    public void setCurrentMedications(String currentMedications) { this.currentMedications = currentMedications; }
-
-    public String getRegistrationNumber() { return registrationNumber; }
-    public void setRegistrationNumber(String registrationNumber) { this.registrationNumber = registrationNumber; }
-
-    public LocalDateTime getRegistrationDate() { return registrationDate; }
-    public void setRegistrationDate(LocalDateTime registrationDate) { this.registrationDate = registrationDate; }
-
-    public String getStatus() { return status; }
-    public void setStatus(String status) { this.status = status; }
-
-    public LocalDateTime getCreatedAt() { return createdAt; }
-    public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
-
-    public LocalDateTime getUpdatedAt() { return updatedAt; }
-    public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
-
-    public String getFullName() {
-        return firstName + " " + lastName;
+    public int ageOn(LocalDate today) {
+        return Period.between(dateOfBirth, today).getYears();
     }
 
-    @PrePersist
-    protected void onCreate() {
-        createdAt = LocalDateTime.now();
-        updatedAt = LocalDateTime.now();
-        registrationDate = LocalDateTime.now();
-        if (registrationNumber == null) {
-            registrationNumber = "PAT" + System.currentTimeMillis();
-        }
-    }
-
-    @PreUpdate
-    protected void onUpdate() {
-        updatedAt = LocalDateTime.now();
+    public String getInitials() {
+        String[] parts = fullName.trim().split("\\s+");
+        String first = parts[0].substring(0, 1);
+        String last = parts.length > 1 ? parts[parts.length - 1].substring(0, 1) : "";
+        return (first + last).toUpperCase();
     }
 }

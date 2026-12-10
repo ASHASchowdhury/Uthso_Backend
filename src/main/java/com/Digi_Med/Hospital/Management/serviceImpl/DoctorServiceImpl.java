@@ -2,192 +2,159 @@ package com.Digi_Med.Hospital.Management.serviceImpl;
 
 import com.Digi_Med.Hospital.Management.dtos.DoctorRegistrationRequest;
 import com.Digi_Med.Hospital.Management.dtos.DoctorResponseDTO;
+import com.Digi_Med.Hospital.Management.exception.BusinessRuleException;
+import com.Digi_Med.Hospital.Management.exception.ConflictException;
+import com.Digi_Med.Hospital.Management.exception.NotFoundException;
 import com.Digi_Med.Hospital.Management.models.Doctor;
 import com.Digi_Med.Hospital.Management.models.Role;
 import com.Digi_Med.Hospital.Management.models.User;
 import com.Digi_Med.Hospital.Management.repository.DoctorRepository;
 import com.Digi_Med.Hospital.Management.repository.UserRepository;
+import com.Digi_Med.Hospital.Management.services.AuditService;
 import com.Digi_Med.Hospital.Management.services.DoctorService;
+import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
+@RequiredArgsConstructor
 public class DoctorServiceImpl implements DoctorService {
 
     private final DoctorRepository doctorRepository;
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
-
-    public DoctorServiceImpl(DoctorRepository doctorRepository,
-                             UserRepository userRepository,
-                             PasswordEncoder passwordEncoder) {
-        this.doctorRepository = doctorRepository;
-        this.userRepository = userRepository;
-        this.passwordEncoder = passwordEncoder;
-    }
+    private final AuditService audit;
 
     @Override
     @Transactional
     public DoctorResponseDTO registerDoctor(DoctorRegistrationRequest request) {
-        // Check if email exists
-        if (userRepository.existsByEmail(request.getLoginEmail())) {
-            throw new RuntimeException("Email already registered: " + request.getLoginEmail());
+        if (request.getLoginPassword() == null || request.getLoginPassword().isBlank()) {
+            throw new BusinessRuleException("VALIDATION_FAILED", "Password is required", "loginPassword");
         }
-
-        // Check if license number exists
+        if (userRepository.existsByEmailIgnoreCase(request.getLoginEmail())) {
+            throw new ConflictException("EMAIL_TAKEN", "Email already registered: " + request.getLoginEmail());
+        }
         if (doctorRepository.findByLicenseNumber(request.getLicenseNumber()).isPresent()) {
-            throw new RuntimeException("License number already registered: " + request.getLicenseNumber());
+            throw new ConflictException("LICENSE_TAKEN", "License number already registered: " + request.getLicenseNumber());
         }
-
-        // Create User account
         User user = new User();
-        user.setEmail(request.getLoginEmail());
+        user.setEmail(request.getLoginEmail().trim().toLowerCase());
         user.setPassword(passwordEncoder.encode(request.getLoginPassword()));
-        user.setFullName("Dr. " + request.getFirstName() + " " + request.getLastName());
+        user.setFullName("Dr. " + request.getFirstName().trim() + " " + request.getLastName().trim());
         user.setPhoneNumber(request.getPhoneNumber());
         user.setRole(Role.DOCTOR);
-        user.setEnabled(true);
-        User savedUser = userRepository.save(user);
+        userRepository.save(user);
 
-        // Create Doctor profile
         Doctor doctor = new Doctor();
-        doctor.setUser(savedUser);
-        doctor.setFirstName(request.getFirstName());
-        doctor.setLastName(request.getLastName());
-        doctor.setSpecialization(request.getSpecialization());
-        doctor.setQualification(request.getQualification());
-        doctor.setExperience(request.getExperience());
-        doctor.setLicenseNumber(request.getLicenseNumber());
-        doctor.setPhoneNumber(request.getPhoneNumber());
-        doctor.setEmail(request.getEmail());
-        doctor.setConsultationFee(request.getConsultationFee());
-        doctor.setAvailability(request.getAvailability());
-        doctor.setDepartment(request.getDepartment());
-        doctor.setChamberAddress(request.getChamberAddress());
-        doctor.setStatus("ACTIVE");
-
-        Doctor savedDoctor = doctorRepository.save(doctor);
-        return convertToResponseDTO(savedDoctor);
+        doctor.setUser(user);
+        apply(doctor, request);
+        doctorRepository.save(doctor);
+        audit.record("CREATE", "Doctor", doctor.getId(), null, "user=" + user.getId());
+        return toDto(doctor);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public DoctorResponseDTO getDoctorById(Long id) {
-        Doctor doctor = doctorRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Doctor not found with id: " + id));
-        return convertToResponseDTO(doctor);
+        return toDto(load(id));
     }
 
     @Override
-    public DoctorResponseDTO getDoctorByEmail(String email) {
-        Doctor doctor = doctorRepository.findByUser_Email(email)
-                .orElseThrow(() -> new RuntimeException("Doctor not found with email: " + email));
-        return convertToResponseDTO(doctor);
-    }
-
-    @Override
+    @Transactional(readOnly = true)
     public DoctorResponseDTO getDoctorByLicenseNumber(String licenseNumber) {
-        Doctor doctor = doctorRepository.findByLicenseNumber(licenseNumber)
-                .orElseThrow(() -> new RuntimeException("Doctor not found with license: " + licenseNumber));
-        return convertToResponseDTO(doctor);
+        return toDto(doctorRepository.findByLicenseNumber(licenseNumber)
+                .orElseThrow(() -> new NotFoundException("Doctor with license", licenseNumber)));
     }
 
     @Override
-    public List<DoctorResponseDTO> getAllDoctors() {
-        return doctorRepository.findAll().stream()
-                .map(this::convertToResponseDTO)
-                .collect(Collectors.toList());
-    }
-
-    @Override
-    public List<DoctorResponseDTO> getDoctorsBySpecialization(String specialization) {
-        return doctorRepository.findBySpecialization(specialization).stream()
-                .map(this::convertToResponseDTO)
-                .collect(Collectors.toList());
-    }
-
-    @Override
-    public List<DoctorResponseDTO> getDoctorsByDepartment(String department) {
-        return doctorRepository.findByDepartment(department).stream()
-                .map(this::convertToResponseDTO)
-                .collect(Collectors.toList());
+    @Transactional(readOnly = true)
+    public List<DoctorResponseDTO> getActiveDoctors() {
+        return doctorRepository.findActiveWithUser().stream().map(DoctorServiceImpl::toDto).toList();
     }
 
     @Override
     @Transactional
     public DoctorResponseDTO updateDoctor(Long id, DoctorRegistrationRequest request) {
-        Doctor doctor = doctorRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Doctor not found with id: " + id));
-
-        doctor.setFirstName(request.getFirstName());
-        doctor.setLastName(request.getLastName());
-        doctor.setSpecialization(request.getSpecialization());
-        doctor.setQualification(request.getQualification());
-        doctor.setExperience(request.getExperience());
-        doctor.setLicenseNumber(request.getLicenseNumber());
-        doctor.setPhoneNumber(request.getPhoneNumber());
-        doctor.setEmail(request.getEmail());
-        doctor.setConsultationFee(request.getConsultationFee());
-        doctor.setAvailability(request.getAvailability());
-        doctor.setDepartment(request.getDepartment());
-        doctor.setChamberAddress(request.getChamberAddress());
-
-        Doctor updatedDoctor = doctorRepository.save(doctor);
-        return convertToResponseDTO(updatedDoctor);
-    }
-
-    @Override
-    @Transactional
-    public void deleteDoctor(Long id) {
-        Doctor doctor = doctorRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Doctor not found with id: " + id));
-        doctorRepository.delete(doctor);
+        Doctor doctor = load(id);
+        doctorRepository.findByLicenseNumber(request.getLicenseNumber())
+                .filter(other -> !other.getId().equals(id))
+                .ifPresent(other -> {
+                    throw new ConflictException("LICENSE_TAKEN", "License number already registered: " + request.getLicenseNumber());
+                });
+        apply(doctor, request);
+        User user = doctor.getUser();
+        user.setFullName(doctor.getFullName());
+        user.setPhoneNumber(request.getPhoneNumber());
+        audit.record("UPDATE", "Doctor", id, null, null);
+        return toDto(doctor);
     }
 
     @Override
     @Transactional
     public void activateDoctor(Long id) {
-        Doctor doctor = doctorRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Doctor not found with id: " + id));
-        doctor.setStatus("ACTIVE");
-        doctorRepository.save(doctor);
+        Doctor doctor = load(id);
+        doctor.setStatus(Doctor.ACTIVE);
+        doctor.getUser().setEnabled(true);
+        audit.record("ACTIVATE", "Doctor", id, null, null);
     }
 
     @Override
     @Transactional
     public void deactivateDoctor(Long id) {
-        Doctor doctor = doctorRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Doctor not found with id: " + id));
-        doctor.setStatus("INACTIVE");
-        doctorRepository.save(doctor);
+        Doctor doctor = load(id);
+        doctor.setStatus(Doctor.INACTIVE);
+        doctor.getUser().setEnabled(false);
+        audit.record("DEACTIVATE", "Doctor", id, null, null);
     }
 
-    @Override
-    public long getTotalDoctorCount() {
-        return doctorRepository.count();
+    private Doctor load(Long id) {
+        return doctorRepository.findById(id).orElseThrow(() -> new NotFoundException("Doctor", id));
     }
 
-    private DoctorResponseDTO convertToResponseDTO(Doctor doctor) {
+    private static void apply(Doctor d, DoctorRegistrationRequest r) {
+        d.setFirstName(r.getFirstName().trim());
+        d.setLastName(r.getLastName().trim());
+        d.setSpecialization(r.getSpecialization());
+        d.setUnit(r.getUnit());
+        d.setDepartment(r.getDepartment());
+        d.setQualification(r.getQualification());
+        d.setExperience(r.getExperience());
+        d.setLicenseNumber(r.getLicenseNumber());
+        d.setPhoneNumber(r.getPhoneNumber());
+        d.setEmail(r.getEmail());
+        d.setConsultationFee(r.getConsultationFee());
+        d.setAvailability(r.getAvailability());
+        d.setChamberAddress(r.getChamberAddress());
+        d.setRoom(r.getRoom());
+        d.setUnitHead(r.isUnitHead());
+    }
+
+    static DoctorResponseDTO toDto(Doctor d) {
         DoctorResponseDTO dto = new DoctorResponseDTO();
-        dto.setId(doctor.getId());
-        dto.setFullName(doctor.getFullName());
-        dto.setFirstName(doctor.getFirstName());
-        dto.setLastName(doctor.getLastName());
-        dto.setSpecialization(doctor.getSpecialization());
-        dto.setQualification(doctor.getQualification());
-        dto.setExperience(doctor.getExperience());
-        dto.setLicenseNumber(doctor.getLicenseNumber());
-        dto.setPhoneNumber(doctor.getPhoneNumber());
-        dto.setEmail(doctor.getEmail());
-        dto.setConsultationFee(doctor.getConsultationFee());
-        dto.setAvailability(doctor.getAvailability());
-        dto.setStatus(doctor.getStatus());
-        dto.setDepartment(doctor.getDepartment());
-        dto.setChamberAddress(doctor.getChamberAddress());
-        dto.setCreatedAt(doctor.getCreatedAt());
+        dto.setId(d.getId());
+        dto.setUserId(d.getUser().getId());
+        dto.setFullName(d.getFullName());
+        dto.setFirstName(d.getFirstName());
+        dto.setLastName(d.getLastName());
+        dto.setSpecialization(d.getSpecialization());
+        dto.setUnit(d.getUnit());
+        dto.setDepartment(d.getDepartment());
+        dto.setQualification(d.getQualification());
+        dto.setExperience(d.getExperience());
+        dto.setLicenseNumber(d.getLicenseNumber());
+        dto.setPhoneNumber(d.getPhoneNumber());
+        dto.setEmail(d.getEmail());
+        dto.setLoginEmail(d.getUser().getEmail());
+        dto.setConsultationFee(d.getConsultationFee());
+        dto.setAvailability(d.getAvailability());
+        dto.setChamberAddress(d.getChamberAddress());
+        dto.setRoom(d.getRoom());
+        dto.setUnitHead(d.isUnitHead());
+        dto.setStatus(d.getStatus());
+        dto.setCreatedAt(d.getCreatedAt());
         return dto;
     }
 }

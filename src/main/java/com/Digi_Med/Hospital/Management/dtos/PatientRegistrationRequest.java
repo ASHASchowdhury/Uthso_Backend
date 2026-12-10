@@ -1,132 +1,30 @@
 package com.Digi_Med.Hospital.Management.dtos;
 
-
+import com.Digi_Med.Hospital.Management.models.Patient;
+import com.Digi_Med.Hospital.Management.models.Sex;
+import com.Digi_Med.Hospital.Management.util.BdReference;
 import jakarta.validation.constraints.*;
+
 import java.time.LocalDate;
 
-public class PatientRegistrationRequest {
-
-    @NotBlank(message = "First name is required")
-    private String firstName;
-
-    @NotBlank(message = "Last name is required")
-    private String lastName;
-
-    @NotNull(message = "Date of birth is required")
-    @Past(message = "Date of birth must be in the past")
-    private LocalDate dateOfBirth;
-
-    @NotBlank(message = "Gender is required")
-    private String gender;
-
-    private String bloodGroup;
-
-    @NotBlank(message = "Phone number is required")
-    @Pattern(regexp = "^[0-9]{10}$", message = "Phone number must be 10 digits")
-    private String phoneNumber;
-
-    private String alternatePhone;
-
-    @Email(message = "Invalid email format")
-    private String email;
-
-    @NotBlank(message = "Address is required")
-    private String addressLine1;
-
-    private String addressLine2;
-
-    @NotBlank(message = "City is required")
-    private String city;
-
-    @NotBlank(message = "State is required")
-    private String state;
-
-    @NotBlank(message = "Pincode is required")
-    @Pattern(regexp = "^[0-9]{6}$", message = "Pincode must be 6 digits")
-    private String pincode;
-
-    @NotBlank(message = "Country is required")
-    private String country;
-
-    private String emergencyContactName;
-    private String emergencyContactNumber;
-    private String emergencyContactRelation;
-    private String medicalHistory;
-    private String allergies;
-    private String currentMedications;
-
-    @NotBlank(message = "Login email is required")
-    @Email(message = "Invalid login email format")
-    private String loginEmail;
-
-    @NotBlank(message = "Password is required")
-    @Size(min = 6, message = "Password must be at least 6 characters")
-    private String loginPassword;
-
-    // Getters and Setters
-    public String getFirstName() { return firstName; }
-    public void setFirstName(String firstName) { this.firstName = firstName; }
-
-    public String getLastName() { return lastName; }
-    public void setLastName(String lastName) { this.lastName = lastName; }
-
-    public LocalDate getDateOfBirth() { return dateOfBirth; }
-    public void setDateOfBirth(LocalDate dateOfBirth) { this.dateOfBirth = dateOfBirth; }
-
-    public String getGender() { return gender; }
-    public void setGender(String gender) { this.gender = gender; }
-
-    public String getBloodGroup() { return bloodGroup; }
-    public void setBloodGroup(String bloodGroup) { this.bloodGroup = bloodGroup; }
-
-    public String getPhoneNumber() { return phoneNumber; }
-    public void setPhoneNumber(String phoneNumber) { this.phoneNumber = phoneNumber; }
-
-    public String getAlternatePhone() { return alternatePhone; }
-    public void setAlternatePhone(String alternatePhone) { this.alternatePhone = alternatePhone; }
-
-    public String getEmail() { return email; }
-    public void setEmail(String email) { this.email = email; }
-
-    public String getAddressLine1() { return addressLine1; }
-    public void setAddressLine1(String addressLine1) { this.addressLine1 = addressLine1; }
-
-    public String getAddressLine2() { return addressLine2; }
-    public void setAddressLine2(String addressLine2) { this.addressLine2 = addressLine2; }
-
-    public String getCity() { return city; }
-    public void setCity(String city) { this.city = city; }
-
-    public String getState() { return state; }
-    public void setState(String state) { this.state = state; }
-
-    public String getPincode() { return pincode; }
-    public void setPincode(String pincode) { this.pincode = pincode; }
-
-    public String getCountry() { return country; }
-    public void setCountry(String country) { this.country = country; }
-
-    public String getEmergencyContactName() { return emergencyContactName; }
-    public void setEmergencyContactName(String emergencyContactName) { this.emergencyContactName = emergencyContactName; }
-
-    public String getEmergencyContactNumber() { return emergencyContactNumber; }
-    public void setEmergencyContactNumber(String emergencyContactNumber) { this.emergencyContactNumber = emergencyContactNumber; }
-
-    public String getEmergencyContactRelation() { return emergencyContactRelation; }
-    public void setEmergencyContactRelation(String emergencyContactRelation) { this.emergencyContactRelation = emergencyContactRelation; }
-
-    public String getMedicalHistory() { return medicalHistory; }
-    public void setMedicalHistory(String medicalHistory) { this.medicalHistory = medicalHistory; }
-
-    public String getAllergies() { return allergies; }
-    public void setAllergies(String allergies) { this.allergies = allergies; }
-
-    public String getCurrentMedications() { return currentMedications; }
-    public void setCurrentMedications(String currentMedications) { this.currentMedications = currentMedications; }
-
-    public String getLoginEmail() { return loginEmail; }
-    public void setLoginEmail(String loginEmail) { this.loginEmail = loginEmail; }
-
-    public String getLoginPassword() { return loginPassword; }
-    public void setLoginPassword(String loginPassword) { this.loginPassword = loginPassword; }
+/** Register patient (screen 7). The MRN is never sent: the server generates it. */
+public record PatientRegistrationRequest(
+        @NotBlank(message = "Full name is required") @Size(max = 160) String fullName,
+        @Size(max = 160) @Pattern(regexp = "^[\\u0980-\\u09FF\\s.\\-]*$", message = "Use Bangla script for the Bangla name") String nameBn,
+        @NotNull(message = "Date of birth is required") @Past(message = "Date of birth must be in the past") LocalDate dateOfBirth,
+        @NotNull(message = "Sex is required") Sex sex,
+        @Pattern(regexp = "^(\\d{10}|\\d{13}|\\d{17})$", message = "National ID or birth registration no. must be 10, 13 or 17 digits") String nid,
+        @Pattern(regexp = "^(Unknown|A\\+|B\\+|O\\+|AB\\+|A-|B-|O-|AB-)$", message = "Unknown blood group") String bloodGroup,
+        @NotBlank(message = "Mobile is required") @Pattern(regexp = BdReference.MOBILE_REGEX, message = "Enter a Bangladesh mobile number (01XXXXXXXXX)") String mobile,
+        @NotBlank(message = "District is required") String district,
+        @Size(max = 500) String address,
+        @NotBlank(message = "Emergency contact is required") @Size(max = 160) String emergencyContactName,
+        @NotBlank(message = "Emergency phone is required") @Pattern(regexp = BdReference.MOBILE_REGEX, message = "Enter a Bangladesh mobile number (01XXXXXXXXX)") String emergencyContactPhone,
+        @NotNull(message = "Language for messages is required") Patient.MessageLanguage messageLanguage,
+        @NotNull(message = "Referral reason is required") Patient.ReferralReason referralReason,
+        @Size(max = 200) String referredBy,
+        @NotNull(message = "Lead consultant is required") Long leadDoctorId,
+        @AssertTrue(message = "Consent to treatment and medical record is required") boolean consentCare,
+        boolean consentResearch,
+        boolean consentSms) {
 }

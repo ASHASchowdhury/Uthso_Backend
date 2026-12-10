@@ -1,32 +1,27 @@
 package com.Digi_Med.Hospital.Management.models;
 
 import jakarta.persistence.*;
-import lombok.Data;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
-import lombok.AllArgsConstructor;
-import java.time.LocalDateTime;
+import lombok.Setter;
 
 @Entity
 @Table(name = "prescriptions")
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
-@AllArgsConstructor
-public class Prescription {
+public class Prescription extends BaseEntity {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
-
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "appointment_id")
     private Appointment appointment;
 
-    @ManyToOne
-    @JoinColumn(name = "patient_id")
+    @ManyToOne(optional = false, fetch = FetchType.LAZY)
+    @JoinColumn(name = "patient_id", nullable = false)
     private Patient patient;
 
-    @ManyToOne
-    @JoinColumn(name = "doctor_id")
+    @ManyToOne(optional = false, fetch = FetchType.LAZY)
+    @JoinColumn(name = "doctor_id", nullable = false)
     private Doctor doctor;
 
     @Column(length = 1000)
@@ -38,14 +33,6 @@ public class Prescription {
     @Column(length = 1000)
     private String advice;
 
+    @Column(nullable = false, unique = true, length = 30)
     private String prescriptionNumber;
-    private LocalDateTime createdAt;
-
-    @PrePersist
-    protected void onCreate() {
-        createdAt = LocalDateTime.now();
-        if (prescriptionNumber == null) {
-            prescriptionNumber = "RX" + System.currentTimeMillis();
-        }
-    }
 }

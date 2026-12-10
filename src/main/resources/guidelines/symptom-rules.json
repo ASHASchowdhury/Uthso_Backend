@@ -1,0 +1,82 @@
+{
+  "code": "UTSHO-SYMPTOM-RULES",
+  "title": "Oncology symptom triage rules",
+  "version": "1.0-draft",
+  "status": "DRAFT: must be reviewed and approved by the DigiMed oncology governance group before clinical use",
+  "rules": [
+    {
+      "code": "NEUTROPENIC_SEPSIS",
+      "level": "URGENT",
+      "all": [["fever", "temperature", "febrile", "shivering", "rigor", "জ্বর"]],
+      "any": [["chemo", "chemotherapy", "cycle", "neutropen", "low white"]],
+      "advice": "Possible neutropenic sepsis: same-day assessment, FBC and blood cultures; antibiotics within 1 hour of arrival."
+    },
+    {
+      "code": "FEVER",
+      "level": "URGENT",
+      "all": [["fever", "temperature", "febrile", "rigor", "জ্বর"]],
+      "advice": "Fever in a patient with cancer: same-day assessment; check whether the patient had chemotherapy in the last 6 weeks."
+    },
+    {
+      "code": "SPINAL_CORD_COMPRESSION",
+      "level": "URGENT",
+      "all": [["back pain", "neck pain", "spine"]],
+      "any": [["weak", "numb", "tingl", "bladder", "bowel control", "incontinen", "cannot walk", "difficulty walking"]],
+      "advice": "Possible metastatic spinal cord compression: same-day MRI of the whole spine; consider dexamethasone."
+    },
+    {
+      "code": "SVCO",
+      "level": "URGENT",
+      "all": [["face swelling", "facial swelling", "swollen face", "neck swelling", "arm swelling"]],
+      "advice": "Possible superior vena cava obstruction: same-day assessment and CT chest."
+    },
+    {
+      "code": "BREATHLESSNESS",
+      "level": "URGENT",
+      "all": [["breathless", "short of breath", "shortness of breath", "chest pain", "শ্বাসকষ্ট"]],
+      "advice": "New breathlessness or chest pain: same-day assessment; consider pulmonary embolism, effusion or infection."
+    },
+    {
+      "code": "HYPERCALCAEMIA",
+      "level": "URGENT",
+      "all": [["confus", "drowsy", "very thirsty", "excessive thirst"]],
+      "advice": "Possible hypercalcaemia or brain involvement: same-day calcium, renal function and assessment."
+    },
+    {
+      "code": "BLEEDING",
+      "level": "URGENT",
+      "all": [["bleeding", "blood in vomit", "vomiting blood", "black stool", "coughing blood", "haemoptysis", "hemoptysis"]],
+      "advice": "Bleeding: same-day assessment with FBC and clotting."
+    },
+    {
+      "code": "VOMITING",
+      "level": "SOON",
+      "all": [["vomit", "unable to eat", "unable to drink", "cannot keep fluids", "বমি"]],
+      "advice": "Vomiting: assess within 24 hours; same day if unable to keep fluids down for 24 hours."
+    },
+    {
+      "code": "DIARRHOEA",
+      "level": "SOON",
+      "all": [["diarrhoea", "diarrhea", "loose stool", "পাতলা পায়খানা"]],
+      "advice": "Diarrhoea: assess within 24 hours; same day if more than 6 episodes a day or with fever."
+    },
+    {
+      "code": "PAIN",
+      "level": "SOON",
+      "all": [["pain", "ব্যথা"]],
+      "advice": "New or worsening pain: review analgesia within 48 hours; consider imaging if new bone pain."
+    },
+    {
+      "code": "MUCOSITIS",
+      "level": "ROUTINE",
+      "all": [["mouth ulcer", "sore mouth", "mucositis"]],
+      "advice": "Sore mouth: mouth care advice and review at the next visit, sooner if unable to eat or drink."
+    },
+    {
+      "code": "FATIGUE",
+      "level": "ROUTINE",
+      "all": [["tired", "fatigue", "weakness", "দুর্বল"]],
+      "advice": "Fatigue: check haemoglobin and review at the next visit."
+    }
+  ]
+}

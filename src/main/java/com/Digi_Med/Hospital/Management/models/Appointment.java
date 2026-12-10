@@ -1,55 +1,82 @@
 package com.Digi_Med.Hospital.Management.models;
 
 import jakarta.persistence.*;
-import lombok.Data;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
-import lombok.AllArgsConstructor;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.LocalTime;
+import lombok.Setter;
+
+import java.time.Instant;
 
 @Entity
 @Table(name = "appointments")
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
-@AllArgsConstructor
-public class Appointment {
+public class Appointment extends BaseEntity {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    public enum Status {
+        BOOKED("Booked"), CHECKED_IN("Checked in"), SEEN("Seen"), DNA("Did not attend"), CANCELLED("Cancelled");
+        private final String label;
+        Status(String label) { this.label = label; }
+        public String label() { return label; }
+        public boolean active() { return this == BOOKED || this == CHECKED_IN || this == SEEN; }
+    }
 
-    @ManyToOne
-    @JoinColumn(name = "patient_id")
+    public enum VisitType {
+        NEW_CONSULTATION("New consultation", 30), FOLLOW_UP("Follow-up", 15),
+        RESULTS_DISCUSSION("Results discussion", 20), CHEMO_REVIEW("Chemo review", 15);
+        private final String label;
+        private final int minutes;
+        VisitType(String label, int minutes) { this.label = label; this.minutes = minutes; }
+        public String label() { return label; }
+        public int minutes() { return minutes; }
+    }
+
+    @ManyToOne(optional = false, fetch = FetchType.LAZY)
+    @JoinColumn(name = "patient_id", nullable = false)
     private Patient patient;
 
-    @ManyToOne
-    @JoinColumn(name = "doctor_id")
+    @ManyToOne(optional = false, fetch = FetchType.LAZY)
+    @JoinColumn(name = "doctor_id", nullable = false)
     private Doctor doctor;
 
-    private LocalDate appointmentDate;
-    private LocalTime appointmentTime;
-    private String status; // SCHEDULED, COMPLETED, CANCELLED, RESCHEDULED
-    private String symptoms;
+    @Column(nullable = false)
+    private Instant startAt;
+
+    @Column(nullable = false)
+    private Instant endAt;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 30)
+    private VisitType visitType;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private Status status = Status.BOOKED;
+
+    /** Reason for visit, e.g. "Results: decide primary". Never sent by SMS. */
+    @Column(length = 300)
+    private String reason;
+
+    @Column(length = 1000)
     private String notes;
+
+    @Column(nullable = false, unique = true, length = 30)
     private String appointmentNumber;
-    private LocalDateTime createdAt;
-    private LocalDateTime updatedAt;
 
-    @PrePersist
-    protected void onCreate() {
-        createdAt = LocalDateTime.now();
-        updatedAt = LocalDateTime.now();
-        if (appointmentNumber == null) {
-            appointmentNumber = "APT" + System.currentTimeMillis();
-        }
-        if (status == null) {
-            status = "SCHEDULED";
-        }
-    }
+    @Column(nullable = false)
+    private boolean smsRequested;
 
-    @PreUpdate
-    protected void onUpdate() {
-        updatedAt = LocalDateTime.now();
-    }
+    @Column(nullable = false)
+    private boolean smsSent;
+
+    private Instant reminderSentAt;
+
+    private Instant checkedInAt;
+
+    private Long bookedById;
+
+    @Version
+    @Column(nullable = false)
+    private Long version;
 }
