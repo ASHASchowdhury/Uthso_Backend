@@ -1,0 +1,100 @@
+{
+  "format": "utsho-cup-linear-v1",
+  "version": "demo-2026.12",
+  "demo": true,
+  "note": "Synthetic demo model. Replace with the artifact exported from CUP_multimodal_pipeline.",
+  "sites": [
+    "Lung",
+    "Breast",
+    "Colorectal",
+    "Pancreatobiliary",
+    "Ovary",
+    "Prostate",
+    "Kidney",
+    "Melanoma"
+  ],
+  "ihc_markers": [
+    "CK7",
+    "CK20",
+    "TTF1",
+    "NAPSIN_A",
+    "CDX2",
+    "SATB2",
+    "GATA3",
+    "ER",
+    "PR",
+    "MAMMAGLOBIN",
+    "PAX8",
+    "WT1",
+    "PSA",
+    "NKX3_1",
+    "SOX10",
+    "MELAN_A",
+    "SMAD4"
+  ],
+  "gene_universe": [
+    "KRAS",
+    "EGFR",
+    "ALK",
+    "BRAF",
+    "NRAS",
+    "TP53",
+    "PIK3CA",
+    "ERBB2",
+    "APC",
+    "SMAD4",
+    "CDKN2A",
+    "BRCA1",
+    "BRCA2",
+    "VHL",
+    "PBRM1",
+    "KIT",
+    "AR",
+    "SPOP",
+    "ESR1",
+    "STK11",
+    "KEAP1",
+    "ARID1A",
+    "PTEN",
+    "MLH1"
+  ],
+  "text_fields": [
+    "clinical_notes",
+    "pathology_report",
+    "pet_ct_report"
+  ],
+  "text_encoder": {
+    "type": "hashing",
+    "dim": 4096
+  },
+  "stage1": {
+    "temperature": 1.1,
+    "conformal_qhat": 0.9098,
+    "target_coverage": 0.9
+  },
+  "stage2": {
+    "temperature": 1.0,
+    "conformal_qhat": 0.7358,
+    "target_coverage": 0.9
+  },
+  "change_predictor": {
+    "threshold": 0.5
+  },
+  "metrics": {
+    "data": "6000 synthetic cases (2000 fit / 2000 calibrate / 2000 test)",
+    "stage1": {
+      "top1_accuracy": 0.656,
+      "coverage": 0.892,
+      "mean_set_size": 2.2
+    },
+    "stage2": {
+      "top1_accuracy": 0.865,
+      "coverage": 0.902,
+      "mean_set_size": 1.11
+    },
+    "change_predictor": {
+      "auc": 0.972,
+      "base_rate": 0.653
+    }
+  }
+}
